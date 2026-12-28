@@ -135,6 +135,10 @@ td.t{font-variant-numeric:tabular-nums;white-space:nowrap}
         <option value="q3">3명 · Quick Turn (왕복)</option>
         <option value="m5">5명 · Multiple Break</option>
       </select>
+      <div id="f3Wrap">
+        <label>먼저 휴식</label>
+        <div class="pats p5" id="f3"></div>
+      </div>
       <div id="p5Wrap">
         <label>P1/F1 휴식 방식</label>
         <div class="pats p5" id="p5"></div>
@@ -215,7 +219,7 @@ const PRESETS=[
  ["ICN–CGK 왕복",{mode:"q4",to1:"14:00",ft1:"6:20",to2:"01:20",ft2:"6:32",off:"7"}],
  ["3명 12h",{mode:"m3",to1:"01:00",ft1:"12:00",off:"-7"}],
  ["3명 QT",{mode:"q3",to1:"13:00",ft1:"5:00",to2:"20:00",ft2:"4:30",off:"8"}]];
-const DEF={p5:"2",mode:"m4",pat:"eq",to1:"01:20",ft1:"12:55",to2:"01:20",ft2:"6:32",land:"1:30",off:"-4",mx:"4:00",mn:"2:00"};
+const DEF={f3:"P1",p5:"2",mode:"m4",pat:"eq",to1:"01:20",ft1:"12:55",to2:"01:20",ft2:"6:32",land:"1:30",off:"-4",mx:"4:00",mn:"2:00"};
 let S=Object.assign({},DEF);
 try{const v=JSON.parse(localStorage.getItem("crewrest.v1")||"null");if(v)S=Object.assign({},DEF,v)}catch(e){}
 const save=()=>{try{localStorage.setItem("crewrest.v1",JSON.stringify(S))}catch(e){}};
@@ -239,6 +243,7 @@ function compute(){
   return R;
 }
 function base(){
+  const fA=S.f3==="FO"?2:0,fB=2-fA,fN=fA?"FO":"P1",gN=fA?"P1":"FO";
   const L=hm(S.land)||90,MX=hm(S.mx)||240,MN=hm(S.mn)||120,W=[],legs=[],calc=[];
   const T1=hm(S.ft1),O1=hm(S.to1),T2=hm(S.ft2),O2=hm(S.to2);
   if(!(T1>0)||!(O1>=0)){W.push("T/O 시각과 Flight Time을 입력하세요.");return{legs,W,calc}}
@@ -278,13 +283,13 @@ function base(){
   }else if(S.mode==="m3"){
     const T=T1,R=Math.floor(T/3),b1=Math.floor(R/2),b2=R-b1,P2=T-2*R;let a=L,c=P2-2*a;
     if(c<30){a=Math.round(P2*.375);c=P2-2*a;W.push("FT가 짧아 P2의 이륙·착륙 휴식을 비율(3:2:3)로 나눴습니다.")}
-    calc.push(`1인당 휴식 = FT ÷ 3 = ${D(R)} · P1, FO는 ${D(b1)} + ${D(b2)}`,`P2 휴식 = 이륙 후 ${D(a)} + 중간 ${D(c)} + 착륙 전 ${D(a)} (P1·FO가 이착륙 근무)`);
-    legs.push({to:O1,T,L:a,rows:mk([["P1","or FO"],["P2",""],["FO","or P1"]],[{who:1,m:a},{who:0,m:b1},{who:2,m:b1},{who:1,m:c},{who:0,m:b2},{who:2,m:b2},{who:1,m:a}])});
+    calc.push(`1인당 휴식 = FT ÷ 3 = ${D(R)} · ${fN} 먼저 휴식, ${fN}·${gN}는 ${D(b1)} + ${D(b2)}`,`P2 휴식 = 이륙 후 ${D(a)} + 중간 ${D(c)} + 착륙 전 ${D(a)} (P1·FO가 이착륙 근무)`);
+    legs.push({to:O1,T,L:a,rows:mk([["P1",""],["P2",""],["FO",""]],[{who:1,m:a},{who:fA,m:b1},{who:fB,m:b1},{who:1,m:c},{who:fA,m:b2},{who:fB,m:b2},{who:1,m:a}])});
   }else if(S.mode==="s3"){
     const T=T1,R=Math.floor(T/3),P2=T-2*R,f=P2-L;
     if(f<0){W.push("FT가 너무 짧습니다.");return{legs,W,calc}}
-    calc.push(`1인당 휴식 = FT ÷ 3 = ${D(R)} (P1, FO 단 1회)`,`P2 휴식 = 이륙 후 ${D(f)} + 착륙 전 ${D(L)}`);
-    legs.push({to:O1,T,L,rows:mk([["P1",""],["P2",""],["FO",""]],[{who:1,m:f},{who:0,m:R},{who:2,m:R},{who:1,m:L}])});
+    calc.push(`1인당 휴식 = FT ÷ 3 = ${D(R)} (${fN} 먼저, ${gN} 나중 · 각 1회)`,`P2 휴식 = 이륙 후 ${D(f)} + 착륙 전 ${D(L)}`);
+    legs.push({to:O1,T,L,rows:mk([["P1",""],["P2",""],["FO",""]],[{who:1,m:f},{who:fA,m:R},{who:fB,m:R},{who:1,m:L}])});
   }else{
     if(!(T2>0)||!(O2>=0)){W.push("2구간 T/O와 FT를 입력하세요.");return{legs,W,calc}}
     const Dt=Math.round(2*(T1+T2)/3),m1=Dt-T2,m2=Dt-T1;
@@ -323,7 +328,8 @@ function render(){
   $("tbl").innerHTML=`<thead><tr><th>조종사</th><th>휴식</th><th>시간</th><th>UTC</th><th>KST</th><th>현지 (UTC${o>=0?"+":""}${o})</th></tr></thead><tbody>${body||`<tr><td colspan="6">입력값을 확인하세요.</td></tr>`}</tbody>`;
   const m=S.mode,cur=m==="m4"?S.pat:m;
   $("cards").innerHTML=GUIDE.map(([k,t,md,d])=>`<div class="card${k===cur?" cur":""}"><b>${esc(t)}</b>${esc(d)}</div>`).join("");
-  $("patWrap").style.display=m==="m4"?"":"none";$("p5Wrap").style.display=m==="m5"?"":"none";
+  $("patWrap").style.display=m==="m4"?"":"none";$("p5Wrap").style.display=m==="m5"?"":"none";$("f3Wrap").style.display=(m==="m3"||m==="s3")?"":"none";
+  $("f3").innerHTML=[["P1","P1 먼저"],["FO","FO 먼저"]].map(([k,t])=>`<button type="button" data-v="${k}" class="${S.f3===k?"on":""}" aria-pressed="${S.f3===k}">${t}</button>`).join("");
   $("p5").innerHTML=[["1","1회 휴식"],["2","2회 휴식"]].map(([k,t])=>`<button type="button" data-v="${k}" class="${S.p5===k?"on":""}" aria-pressed="${S.p5===k}">${t}</button>`).join("");$("leg2").style.display=(m==="q4"||m==="q3")?"":"none";
   $("to1l").textContent=(m==="q4"||m==="q3")?"1구간 T/O (UTC)":"T/O (UTC)";$("ft1l").textContent=(m==="q4"||m==="q3")?"1구간 FT":"Flight Time";
   $("pats").innerHTML=PATS.map(([k,t])=>`<button type="button" data-p="${k}" class="${S.pat===k?"on":""}" aria-pressed="${S.pat===k}">${t}</button>`).join("");
@@ -332,6 +338,7 @@ function render(){
 function tabs(){$("tabs").innerHTML=[...$("mode").options].map(o=>`<button type="button" role="tab" data-m="${o.value}" class="${S.mode===o.value?"on":""}" aria-selected="${S.mode===o.value}">${esc(o.textContent)}</button>`).join("")}
 $("tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.mode=b.dataset.m;S.man=null;$("mode").value=S.mode;tabs();render()});
 function sync(){for(const k of["mode","to1","ft1","to2","ft2","land","off","mx","mn"])$(k).value=S[k]}
+$("f3").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.f3=b.dataset.v;render()});
 $("p5").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.p5=b.dataset.v;S.man=null;render()});
 $("pats").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.pat=b.dataset.p;S.man=null;render()});
 for(const k of["mode","to1","ft1","to2","ft2","land","off","mx","mn"])$(k).addEventListener("input",()=>{S[k]=$(k).value;if(k!=="off"&&k!=="mode")S.man=null;render()});
@@ -360,7 +367,7 @@ const fmtIn=(k,force)=>{const el=$(k),v=el.value.trim();if(!/^\d{3,4}$/.test(v)|
 for(const k of["to1","ft1","to2","ft2","land","mx","mn"]){$(k).addEventListener("input",()=>fmtIn(k,false));$(k).addEventListener("blur",()=>fmtIn(k,true))}
 $("copy").addEventListener("click",async()=>{
   const R=last;if(!R||!R.legs.length)return;const off=parseFloat(S.off)||0;
-  const mname=$("mode").selectedOptions[0].textContent+(S.mode==="m4"?" / "+PATS.find(p=>p[0]===S.pat)[1]:"")+(S.mode==="m5"?" / P1·F1 휴식 "+S.p5+"회":"");
+  const mname=$("mode").selectedOptions[0].textContent+(S.mode==="m4"?" / "+PATS.find(p=>p[0]===S.pat)[1]:"")+(S.mode==="m5"?" / P1·F1 휴식 "+S.p5+"회":"")+((S.mode==="m3"||S.mode==="s3")?" / "+S.f3+" 먼저 휴식":"");
   let txt=`[In-flight Rest] ${mname}${R.manual?" (수동 조정)":""}\n`;
   R.legs.forEach(g=>{txt+=`${g.name?g.name+" ":""}T/O ${clk(g.to,0)}Z  L/D ${clk(g.to+g.T,0)}Z  FT ${D(g.T)}\n`;
     g.rows.forEach(r=>{let t=g.to;const rs=[];r.segs.forEach(sg=>{const st=t;t+=sg.m;if(sg.t==="r")rs.push(`${clk(st,0)}-${clk(t,0)}Z (${D(sg.m)}, KST ${clk(st,9)}-${clk(t,9)})`)});txt+=`  ${r.name}: ${rs.join(" / ")}\n`})});
