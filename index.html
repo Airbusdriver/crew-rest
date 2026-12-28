@@ -150,23 +150,23 @@ td.t{font-variant-numeric:tabular-nums;white-space:nowrap}
         <div class="pats" id="pats"></div>
       </div>
       <div class="two">
-        <div><label for="to1" id="to1l">T/O (UTC)</label><input id="to1" inputmode="numeric" placeholder="01:20"></div>
-        <div><label for="ft1" id="ft1l">Flight Time</label><input id="ft1" inputmode="numeric" placeholder="12:55"></div>
+        <div><label for="to1" id="to1l">T/O (UTC)</label><input id="to1" inputmode="numeric" maxlength="5" placeholder="01:20"></div>
+        <div><label for="ft1" id="ft1l">Flight Time</label><input id="ft1" inputmode="numeric" maxlength="5" placeholder="12:55"></div>
       </div>
       <div class="two" id="leg2">
-        <div><label for="to2">2구간 T/O (UTC)</label><input id="to2" inputmode="numeric" placeholder="01:20"></div>
-        <div><label for="ft2">2구간 FT</label><input id="ft2" inputmode="numeric" placeholder="6:32"></div>
+        <div><label for="to2">2구간 T/O (UTC)</label><input id="to2" inputmode="numeric" maxlength="5" placeholder="01:20"></div>
+        <div><label for="ft2">2구간 FT</label><input id="ft2" inputmode="numeric" maxlength="5" placeholder="6:32"></div>
       </div>
       <div class="two">
-        <div><label for="land">착륙 전 근무</label><input id="land" inputmode="numeric" placeholder="1:30"></div>
-        <div><label for="off">현지 UTC±</label><input id="off" inputmode="decimal" placeholder="-4"></div>
+        <div><label for="land">착륙 전 근무</label><input id="land" inputmode="numeric" maxlength="5" placeholder="1:30"></div>
+        <div><label for="off">현지 UTC±</label><input id="off" inputmode="decimal" maxlength="5" placeholder="-4"></div>
       </div>
       <p class="hint">숫자만 입력해도 됩니다 (1255 → 12:55, 630 → 6:30). 현지 시간대는 표에 KST와 함께 표시됩니다.</p>
       <details>
         <summary>패턴 기준값</summary>
         <div class="two">
-          <div><label for="mx">최대 휴식(Long)</label><input id="mx" inputmode="numeric" placeholder="4:00"></div>
-          <div><label for="mn">최소 휴식(Short)</label><input id="mn" inputmode="numeric" placeholder="2:00"></div>
+          <div><label for="mx">최대 휴식(Long)</label><input id="mx" inputmode="numeric" maxlength="5" placeholder="4:00"></div>
+          <div><label for="mn">최소 휴식(Short)</label><input id="mn" inputmode="numeric" maxlength="5" placeholder="2:00"></div>
         </div>
         <p class="hint">매뉴얼: 효과적 휴식 최대 4시간, 휴식은 가능한 2시간 이상.</p>
       </details>
@@ -250,6 +250,10 @@ function base(){
   const L=hm(S.land)||90,MX=hm(S.mx)||240,MN=hm(S.mn)||120,W=[],legs=[],calc=[];
   const T1=hm(S.ft1),O1=hm(S.to1),T2=hm(S.ft2),O2=hm(S.to2);
   if(!(T1>0)||!(O1>=0)){W.push("T/O 시각과 Flight Time을 입력하세요.");return{legs,W,calc}}
+  const two=S.mode==="q4"||S.mode==="q3";
+  if(O1>=1440||(two&&O2>=1440)){W.push("T/O 시각은 00:00–23:59로 입력하세요.");return{legs,W,calc}}
+  if(T1>1200||(two&&T2>1200)){W.push("Flight Time은 20:00 이하로 입력하세요.");return{legs,W,calc}}
+  if(L>=T1){W.push("착륙 전 근무가 Flight Time보다 깁니다.");return{legs,W,calc}}
   if(S.mode==="m4"){
     const T=T1,R1=Math.floor(T/2),R2=T-L-R1;let s1,s2,s3,s4,t1="",t3="",t2="",t4="";
     if(R2<=0){W.push("Flight Time이 너무 짧습니다.");return{legs,W,calc}}
