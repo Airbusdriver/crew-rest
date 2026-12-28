@@ -369,7 +369,7 @@ $("legs").addEventListener("keydown",e=>{const h=e.target.closest(".hd");if(!h||
   moveB(li,j,g.to+cum+(e.key==="ArrowRight"?5:-5));const n=document.querySelector(`.hd[data-l="${li}"][data-j="${j}"]`);if(n)n.focus()});
 $("manbar").addEventListener("click",e=>{if(!e.target.closest("#revert")||!S.man)return;S.land=S.man.land0||S.land;$("land").value=S.land;S.man=null;render()});
 const fmtIn=(k,force)=>{const el=$(k),v=el.value.trim();if(!/^\d{3,4}$/.test(v)||(!force&&v.length<4))return;const m=hm(v);if(!isFinite(m))return;const clockF=k==="to1"||k==="to2";if(clockF&&m>=1440)return;const h=Math.floor(m/60),mm=String(m%60).padStart(2,"0");el.value=(clockF?String(h).padStart(2,"0"):h)+":"+mm;S[k]=el.value;render()};
-for(const k of["to1","ft1","to2","ft2","land","mx","mn"]){$(k).addEventListener("input",()=>fmtIn(k,false));$(k).addEventListener("blur",()=>fmtIn(k,true))}
+for(const k of["to1","ft1","to2","ft2","land","mx","mn"]){$(k).addEventListener("input",e=>{if(!e.inputType||e.inputType.startsWith("insert"))fmtIn(k,false)});$(k).addEventListener("blur",()=>fmtIn(k,true))}
 $("copy").addEventListener("click",async()=>{
   const R=last;if(!R||!R.legs.length)return;const off=parseFloat(S.off)||0;
   const mname=$("mode").selectedOptions[0].textContent+(S.mode==="m4"?" / "+PATS.find(p=>p[0]===S.pat)[1]:"")+(S.mode==="m5"?" / P1·F1 휴식 "+S.p5+"회 / "+S.c5+" 먼저 근무":"")+((S.mode==="m3"||S.mode==="s3")?" / "+S.f3+" 먼저 휴식":"");
