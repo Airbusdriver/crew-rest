@@ -92,6 +92,8 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
 .hd:hover::after,.hd.act::after,.hd:focus-visible::after{opacity:1}
 .hd:focus-visible::before,.hd.act::before{opacity:1}
 .bub{position:absolute;top:-30px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);font-size:13px;font-weight:600;padding:2px 8px;border-radius:6px;white-space:nowrap;font-variant-numeric:tabular-nums;z-index:4}
+.empty{border:2px dashed var(--line);border-radius:10px;padding:20px;text-align:center;margin-bottom:12px}
+.empty p{margin:6px 0 12px;color:var(--warn)}
 .manbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;min-height:40px;margin-bottom:8px}
 .mtag{font-size:14px;font-weight:700;color:var(--acc)}
 .ldl{position:absolute;top:-4px;bottom:-4px;border-left:2px dashed var(--acc);z-index:2}
@@ -227,6 +229,7 @@ try{const v=JSON.parse(localStorage.getItem("crewrest.v1")||"null");if(v)S=Objec
 const save=()=>{try{localStorage.setItem("crewrest.v1",JSON.stringify(S))}catch(e){}};
 
 const hm=s=>{s=String(s||"").trim().replace(/[^\d:]/g,"");if(!s)return NaN;let h,m;if(s.includes(":")){[h,m]=s.split(":").map(Number)}else if(s.length<=2){h=+s;m=0}else{h=+s.slice(0,-2);m=+s.slice(-2)}return(isFinite(h)&&isFinite(m)&&m<60)?h*60+m:NaN};
+for(const[ks,lo,hi]of[[["to1","to2"],0,1439],[["ft1","ft2"],1,1200],[["land","mx","mn"],1,600]])for(const k of ks){const v=hm(S[k]);if(!(v>=lo&&v<=hi))S[k]=DEF[k]}
 const D=m=>{m=Math.round(m);const n=m<0;m=Math.abs(m);return(n?"−":"")+Math.floor(m/60)+":"+String(m%60).padStart(2,"0")};
 const clk=(abs,off)=>{const t=abs+off*60;const day=Math.floor(t/1440);const r=((t%1440)+1440)%1440;return String(Math.floor(r/60)).padStart(2,"0")+":"+String(r%60).padStart(2,"0")+(day>0?"⁺¹":day<0?"⁻¹":"")};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -325,7 +328,7 @@ function legHTML(g,li){
 let last=null;
 function render(){
   const R=compute();last=R;const off=parseFloat(S.off);const o=isFinite(off)?off:0;
-  $("legs").innerHTML=R.legs.map((g,i)=>legHTML(g,i)).join("")||"";
+  $("legs").innerHTML=R.legs.map((g,i)=>legHTML(g,i)).join("")||`<div class="empty"><b>차트를 그릴 수 없습니다</b><p>${esc(R.W[0]||"입력값을 확인하세요.")}</p><button type="button" id="reset">입력값 초기화</button></div>`;
   $("manbar").innerHTML=R.manual?`<span class="mtag">수동 조정됨</span><button type="button" id="revert">패턴 값으로 되돌리기</button>`:(R.legs.length?`<span class="hint" style="margin:0">막대 사이 경계를 좌우로 끌면 5분 단위로 조정됩니다.</span>`:"");
   $("warns").innerHTML=R.W.map(w=>`<p class="warn">${esc(w)}</p>`).join("");
   $("calc").innerHTML=R.calc.map(c=>`<p>${esc(c)}</p>`).join("");$("calc").style.display=R.calc.length?"":"none";
@@ -371,6 +374,7 @@ window.addEventListener("pointerup",endDrag);window.addEventListener("pointercan
 $("legs").addEventListener("keydown",e=>{const h=e.target.closest(".hd");if(!h||!["ArrowLeft","ArrowRight"].includes(e.key))return;e.preventDefault();
   const li=+h.dataset.l,j=+h.dataset.j,g=last.legs[li];let cum=0;for(let k=0;k<=j;k++)cum+=g.seq[k].m;
   moveB(li,j,g.to+cum+(e.key==="ArrowRight"?5:-5));const n=document.querySelector(`.hd[data-l="${li}"][data-j="${j}"]`);if(n)n.focus()});
+$("legs").addEventListener("click",e=>{if(!e.target.closest("#reset"))return;S=Object.assign({},DEF,{mode:S.mode,pat:S.pat,p5:S.p5,c5:S.c5,f3:S.f3,off:S.off});sync();render()});
 $("manbar").addEventListener("click",e=>{if(!e.target.closest("#revert")||!S.man)return;S.land=S.man.land0||S.land;$("land").value=S.land;S.man=null;render()});
 const fmtIn=(k,force)=>{const el=$(k),v=el.value.trim();if(!/^\d{3,4}$/.test(v)||(!force&&v.length<4))return;const m=hm(v);if(!isFinite(m))return;const clockF=k==="to1"||k==="to2";if(clockF&&m>=1440)return;const h=Math.floor(m/60),mm=String(m%60).padStart(2,"0");el.value=(clockF?String(h).padStart(2,"0"):h)+":"+mm;S[k]=el.value;render()};
 for(const k of["to1","ft1","to2","ft2","land","mx","mn"]){$(k).addEventListener("input",e=>{if(!e.inputType||e.inputType.startsWith("insert"))fmtIn(k,false)});$(k).addEventListener("blur",()=>fmtIn(k,true))}
