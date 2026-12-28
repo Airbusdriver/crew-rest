@@ -21,9 +21,9 @@
    COLOUR white / deep night; duty sky blue, rest cockpit green, WOCL pink, navy accent
    TYPE IBM Plex Sans KR throughout, tabular numerals for times
    LAYOUT laptop: inputs 300px left, chart right; phone: title, chart, inputs, table */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1322);--ink:light-dark(#0f1a2e,#e8edf6);--mut:light-dark(#5b6678,#9aa6ba);--line:light-dark(#dfe4ec,#24304a);--pan:light-dark(#f4f6fa,#121b2e);--duty:light-dark(#bcd7ef,#2a4767);--dutyk:light-dark(#14304f,#dbe8f7);--rest:light-dark(#0b7a2c,#1f9447);--w1:light-dark(#f59ac4,#7a2c54);--w2:light-dark(#fcdcea,#3b2436);--acc:light-dark(#1d3fbf,#7f9cff);--warn:light-dark(#b3261e,#ff8a80)}
-:root[data-theme=light]{color-scheme:light}
-:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;--bg:#ffffff;--ink:#0f1a2e;--mut:#5b6678;--line:#dfe4ec;--pan:#f4f6fa;--duty:#bcd7ef;--dutyk:#14304f;--rest:#0b7a2c;--w1:#f59ac4;--w2:#fcdcea;--acc:#1d3fbf;--warn:#b3261e}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0c1322;--ink:#e8edf6;--mut:#9aa6ba;--line:#24304a;--pan:#121b2e;--duty:#2a4767;--dutyk:#dbe8f7;--rest:#1f9447;--w1:#7a2c54;--w2:#3b2436;--acc:#7f9cff;--warn:#ff8a80}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0c1322;--ink:#e8edf6;--mut:#9aa6ba;--line:#24304a;--pan:#121b2e;--duty:#2a4767;--dutyk:#dbe8f7;--rest:#1f9447;--w1:#7a2c54;--w2:#3b2436;--acc:#7f9cff;--warn:#ff8a80}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
@@ -196,7 +196,7 @@ td.t{font-variant-numeric:tabular-nums;white-space:nowrap}
 <section class="band" style="padding-top:0"><div class="wrap">
   <h2>패턴 선택 가이드</h2>
   <div class="cards" id="cards"></div>
-  <p class="foot">분 단위 반올림 때문에 매뉴얼 표와 ±1분 차이가 날 수 있습니다. 실제 적용 전 브리핑에서 승무원 피로 상태를 확인하고 조율하세요.</p>
+  <p class="foot">버전 2026-12-28 · 분 단위 반올림 때문에 매뉴얼 표와 ±1분 차이가 날 수 있습니다. 실제 적용 전 브리핑에서 승무원 피로 상태를 확인하고 조율하세요.</p>
 </div></section>
 
 <script>
