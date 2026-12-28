@@ -196,7 +196,7 @@ td.t{font-variant-numeric:tabular-nums;white-space:nowrap}
 <section class="band" style="padding-top:0"><div class="wrap">
   <h2>패턴 선택 가이드</h2>
   <div class="cards" id="cards"></div>
-  <p class="foot">버전 2026-12-28 · 분 단위 반올림 때문에 매뉴얼 표와 ±1분 차이가 날 수 있습니다. 실제 적용 전 브리핑에서 승무원 피로 상태를 확인하고 조율하세요.</p>
+  <p class="foot">버전 2026-12-28.2 · 분 단위 반올림 때문에 매뉴얼 표와 ±1분 차이가 날 수 있습니다. 실제 적용 전 브리핑에서 승무원 피로 상태를 확인하고 조율하세요.</p>
 </div></section>
 
 <script>
@@ -239,12 +239,15 @@ function rows(people,seq){
   return people.map((p,i)=>{const segs=[];for(const b of seq){const t=b.on?(b.on.includes(i)?"d":"r"):(b.who===i?"r":"d");const last=segs[segs.length-1];if(last&&last.t===t&&(t==="d"||(!last.tag&&!b.tag)))last.m+=b.m;else segs.push({t,m:b.m,tag:t==="r"?b.tag:""})}return{name:p[0],role:p[1],segs}});
 }
 const mk=(people,seq)=>({people,seq});
+const resting=(b,i)=>b.on?!b.on.includes(i):b.who===i;
 function compute(){
   const R=base(),man=S.man;
-  const ok=!!man&&man.mode===S.mode&&man.legs.length===R.legs.length&&R.legs.every((g,i)=>man.legs[i].length===g.rows.seq.length&&man.legs[i].reduce((a,b)=>a+b,0)===g.T);
+  const ok=!!man&&man.mode===S.mode&&man.legs.length===R.legs.length&&R.legs.every((g,i)=>man.legs[i].length===g.rows.seq.length&&man.legs[i].reduce((a,b)=>a+b,0)===g.T&&g.rows.people.every((_,q)=>Math.abs(g.rows.seq.reduce((a,b,k)=>a+(resting(b,q)?man.legs[i][k]-b.m:0),0))<=2));
   if(man&&!ok)S.man=null;
   R.legs.forEach((g,i)=>{const{people,seq}=g.rows;if(ok)seq.forEach((b,j)=>b.m=man.legs[i][j]);g.seq=seq;if(ok)seq.forEach(b=>b.tag="");g.rows=rows(people,seq);if(ok&&g.L)g.L=seq[seq.length-1].m});
-  if(ok){R.manual=true;R.W=[];R.calc=["수동 배분 (5분 단위) · 조종사별 총 휴식"].concat(R.legs.map(g=>(g.name?g.name+": ":"")+g.rows.map(r=>r.name+" "+D(r.segs.filter(x=>x.t==="r").reduce((a,x)=>a+x.m,0))).join(" · ")))}
+  if(ok){R.manual=true;R.W=[];R.calc=["수동 조정 · 총 휴식·근무 시간은 균등 배분값을 유지합니다."]}
+  if(R.legs.length){const tot=new Map();R.legs.forEach(g=>g.rows.forEach(r=>{const t=tot.get(r.name)||{r:0,d:0};r.segs.forEach(x=>t[x.t]+=x.m);tot.set(r.name,t)}));
+    R.calc.push("총 휴식 / 근무: "+[...tot].map(([n,t])=>`${n} ${D(t.r)} / ${D(t.d)}`).join(" · "))}
   return R;
 }
 function base(){
@@ -329,7 +332,7 @@ let last=null;
 function render(){
   const R=compute();last=R;const off=parseFloat(S.off);const o=isFinite(off)?off:0;
   $("legs").innerHTML=R.legs.map((g,i)=>legHTML(g,i)).join("")||`<div class="empty"><b>차트를 그릴 수 없습니다</b><p>${esc(R.W[0]||"입력값을 확인하세요.")}</p><button type="button" id="reset">입력값 초기화</button></div>`;
-  $("manbar").innerHTML=R.manual?`<span class="mtag">수동 조정됨</span><button type="button" id="revert">패턴 값으로 되돌리기</button>`:(R.legs.length?`<span class="hint" style="margin:0">막대 사이 경계를 좌우로 끌면 5분 단위로 조정됩니다.</span>`:"");
+  $("manbar").innerHTML=R.manual?`<span class="mtag">수동 조정됨</span><button type="button" id="revert">패턴 값으로 되돌리기</button>`:(R.legs.length?`<span class="hint" style="margin:0">경계를 끌면 5분 단위로 조정되고, 각자의 총 휴식·근무가 유지되도록 다른 구간도 함께 바뀝니다.</span>`:"");
   $("warns").innerHTML=R.W.map(w=>`<p class="warn">${esc(w)}</p>`).join("");
   $("calc").innerHTML=R.calc.map(c=>`<p>${esc(c)}</p>`).join("");$("calc").style.display=R.calc.length?"":"none";
   let body="";const multi=R.legs.length>1;
@@ -355,19 +358,37 @@ $("p5").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)re
 $("pats").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.pat=b.dataset.p;S.man=null;render()});
 for(const k of["mode","to1","ft1","to2","ft2","land","off","mx","mn"])$(k).addEventListener("input",()=>{S[k]=$(k).value;if(k!=="off"&&k!=="mode")S.man=null;render()});
 let drag=null;const MINB=30;
-function moveB(li,j,abs){
-  const g=last&&last.legs[li];if(!g)return;const seq=g.seq.map(b=>b.m);let cum=0;for(let k=0;k<j;k++)cum+=seq[k];
-  const lo=cum+MINB,hi=cum+seq[j]+seq[j+1]-MINB;if(lo>hi)return;
-  let rel=Math.round(abs/5)*5-g.to;rel=Math.max(lo,Math.min(hi,rel));
-  const nj=rel-cum;if(nj===seq[j])return;seq[j+1]+=seq[j]-nj;seq[j]=nj;
+/* Every pilot's total rest is kept: a move is a -1/0/+1 change per block that sums to zero for each pilot. */
+function fairMoves(seq,np,j){
+  const n=seq.length,out=[],v=Array(n).fill(0),rs=[];
+  for(let i=0;i<np;i++)rs.push(seq.map(b=>resting(b,i)?1:0));
+  const rec=k=>{
+    if(k===n){let pre=0;for(let x=0;x<=j;x++)pre+=v[x];
+      if(pre!==1||v.reduce((a,x)=>a+x,0)!==0||rs.some(r=>r.reduce((a,x,q)=>a+x*v[q],0)!==0))return;
+      let c=0,edges=0,cost=0;v.forEach((x,q)=>{if(x)cost+=1;c+=x;if(c)edges++});
+      if(v[n-1]&&j!==n-2)cost+=10;out.push({v:v.slice(),cost:cost+edges*.1});return}
+    for(const x of[0,1,-1]){v[k]=x;rec(k+1)}v[k]=0};
+  rec(0);return out.sort((a,b)=>a.cost-b.cost).map(o=>o.v);
+}
+function fairShift(seq,np,j,start,delta){
+  let m=start.slice(),left=Math.abs(delta);const sg=Math.sign(delta),mins=start.map(x=>Math.min(MINB,x));
+  for(const v of fairMoves(seq,np,j)){if(!left)break;let k=left;
+    v.forEach((x,q)=>{if(x*sg<0)k=Math.min(k,m[q]-mins[q])});
+    if(k>0){m=m.map((x,q)=>x+v[q]*sg*k);left-=k}}
+  return m;
+}
+function moveB(li,j,abs,start){
+  const g=last&&last.legs[li];if(!g)return;const cur=g.seq.map(b=>b.m),st=start||cur;let pos=g.to;for(let k=0;k<=j;k++)pos+=st[k];
+  const seq=fairShift(g.seq,g.rows.length,j,st,Math.round(abs/5)*5-pos);
+  if(seq.every((x,k)=>x===cur[k]))return;
   if(!S.man)S.man={mode:S.mode,land0:S.land,legs:last.legs.map(x=>x.seq.map(b=>b.m))};
   S.man.legs[li]=seq;
-  if(j+1===seq.length-1&&last.legs.length===1&&g.L){S.land=D(seq[j+1]);$("land").value=S.land}
+  if(last.legs.length===1&&g.L&&seq[seq.length-1]!==cur[cur.length-1]){S.land=D(seq[seq.length-1]);$("land").value=S.land}
   render();
 }
 const dragTo=e=>{const ch=document.querySelectorAll("#legs .chart")[drag.li],g=last.legs[drag.li];if(!ch||!g)return;const r=ch.getBoundingClientRect(),lw=parseFloat(getComputedStyle(ch).getPropertyValue("--lw"))||92;
-  const f=Math.max(0,Math.min(1,(e.clientX-r.left-lw)/(r.width-lw)));moveB(drag.li,drag.j,g.to+f*g.T)};
-$("legs").addEventListener("pointerdown",e=>{const h=e.target.closest(".hd");if(!h)return;e.preventDefault();drag={li:+h.dataset.l,j:+h.dataset.j};render()});
+  const f=Math.max(0,Math.min(1,(e.clientX-r.left-lw)/(r.width-lw)));moveB(drag.li,drag.j,g.to+f*g.T,drag.start)};
+$("legs").addEventListener("pointerdown",e=>{const h=e.target.closest(".hd");if(!h)return;e.preventDefault();drag={li:+h.dataset.l,j:+h.dataset.j,start:last.legs[+h.dataset.l].seq.map(b=>b.m)};render()});
 window.addEventListener("pointermove",e=>{if(drag){e.preventDefault();dragTo(e)}},{passive:false});
 const endDrag=()=>{if(drag){drag=null;render()}};
 window.addEventListener("pointerup",endDrag);window.addEventListener("pointercancel",endDrag);
